@@ -1,0 +1,132 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/99c678e569c7c4c0772db297c5ddd5e4c9b6322e/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "Two hits suffice for recurring differences"
+  description: >-
+    A translate hitting a set twice for each fixed-size ternary sample
+    suffices for syndetic recurring differences, even in common for finite
+    lists. The test strictly weakens positive upper Banach density. An
+    exact theorem classifies all systems of finite two-hit demands and
+    supplies sparse counterexamples whenever they fail.
+  authors: ["Javi Lopez"]
+  responsible_maintainers: ["Javi Lopez"]
+  license: "Apache-2.0"
+
+classification:
+  arxiv: ["math.NT", "math.CO"]
+  msc2020: ["11B13", "11B05", "05D10"]
+
+sources:
+  - title: "Two hits suffice for recurring differences"
+    authors: ["Javi Lopez"]
+    type: "other"
+    relationship: "adapts"
+    id: "https://github.com/Javilop/erdos-332-syndetic-completeness/blob/70ea42ced850dceda8397a54a5ed082d70677005/patches/BLOCKS.pdf"
+    location: "Theorems 1 and 3, with the density discussion after Theorem 1"
+    note: >-
+      The proof includes a strict comparison with positive upper Banach
+      density and the simultaneous and sparse versions of the classification.
+  - title: "Old and New Problems and Results in Combinatorial Number Theory"
+    authors: ["Paul Erdős", "Ronald L. Graham"]
+    type: "book"
+    relationship: "background"
+    id: "https://mathweb.ucsd.edu/~ronspubs/80_11_number_theory.pdf"
+    location: "Page 50"
+
+related_formalizations:
+  - id: "https://github.com/Javilop/erdos-332-syndetic-completeness/tree/70ea42ced850dceda8397a54a5ed082d70677005"
+    relationship: "adapts"
+    note: >-
+      Reuses our Criterion, Results, Pairs, Sparse and Patch lemmas.
+      Adds a direct finite density estimate, the bridge to literal sums
+      of distinct powers of three and the combined comparison targets.
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/dcfa7ca3db5d975578c930a07ceb4fe03eaa857f/FormalConjectures/ErdosProblems/332.lean"
+    relationship: "adapts"
+    note: >-
+      The two catalogue definitions and main theorem signature are verbatim.
+      We supply a concrete answer predicate and prove three further results.
+  - id: "https://github.com/Javilop/erdos-332-four-bit-windows/tree/b663e737b0a943bc45b75295255a36c733765cea"
+    relationship: "adapts"
+    note: "Build and audit infrastructure only. No four-bit result is compared here."
+
+status:
+  scope: >-
+    Four comparison targets use finite sums and interval counts. The
+    isolated statement placeholders in Challenge are excluded from the
+    solution and audit dependencies.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "Erdos332.erdos_332"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "Erdos332.erdos_332_simultaneous"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "Erdos332.erdos_332_strict"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "Erdos332.erdos_332_all_samples"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["GPT-6"]
+      framework: "OpenAI Codex (Astra)"
+      tool_setup: >-
+        Developed the paper and Lean proofs, extracted comparison targets,
+        checked the source snapshot, replayed the solution and tested
+        altered statements against the same export.
+
+review:
+  status: "agent-reviewed"
+  reviewers: ["OpenAI Codex (Astra)"]
+  notes: >-
+    Eighteen axiom reports and fourteen rejected comparison mutations.
+    Local comparison used own exports and the default Lean kernel
+    on macOS with the comparator sandbox disabled.
+
+fidelity:
+  divergences: >-
+    The upstream answer is deliberately unspecified. This comparison fixes
+    an explicit sufficient condition. Judging its scope is a human decision.
+    The equivalence concerns universal sufficiency of test families. Repeated
+    shapes use a fixed span and arbitrarily large starting points, equivalent
+    by finite pigeonhole. Upper Banach density zero uses a uniform interval
+    count with all positive integer multipliers.
+
+alignment:
+  namespace: "Erdos332"
+  statements:
+    - source: "Two-hit criterion for one set, Theorem 1"
+      lean: "Erdos332.erdos_332"
+      module: "Solution"
+      status: "proved"
+    - source: "Two-hit criterion for finite lists, Theorem 1"
+      lean: "Erdos332.erdos_332_simultaneous"
+      module: "Solution"
+      status: "proved"
+    - source: "Strict weakening of positive upper Banach density, after Theorem 1"
+      lean: "Erdos332.erdos_332_strict"
+      module: "Solution"
+      status: "proved"
+    - source: "Classification and sparse counterexamples, Theorem 3"
+      lean: "Erdos332.erdos_332_all_samples"
+      module: "Solution"
+      status: "proved"

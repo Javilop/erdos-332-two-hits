@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Erdos332.erdos_332",
+    "Erdos332.erdos_332_simultaneous",
+    "Erdos332.erdos_332_strict",
+    "Erdos332.erdos_332_all_samples"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
