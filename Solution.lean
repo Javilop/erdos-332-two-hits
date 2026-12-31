@@ -16,13 +16,13 @@ public import Mathlib.Tactic.Choose
 public import Mathlib.Data.Fintype.Order
 
 /-!
-# Two hits on a translate of every finite ternary sample
+# An exact two-hit test for recurring differences
 
-A sufficient condition for Erdős problem 332. It follows from positive
-upper Banach density and also holds on a progression-free example of
-zero upper Banach density. There is a simultaneous version. The last
-target classifies arbitrary systems of two-hit demands and gives sparse
-counterexamples whenever the sufficiency test fails.
+One existential parameter followed by finite samples in the ternary
+integers with digits zero or one. The test characterizes all inputs.
+The sample size is optimal against countable lists of sound two-hit
+rules. We also include the earlier sufficient condition on unfiltered
+samples under its own name, uniformCondition.
 -/
 
 @[expose] public section
@@ -38,12 +38,34 @@ noncomputable def D_A (A : Set ℕ) : Set ℤ :=
 def HasBoundedGaps (S : Set ℤ) : Prop :=
   ∃ M : ℕ, M > 0 ∧ ∀ z : ℤ, ∃ s ∈ S, z ≤ s ∧ s < z + (M : ℤ)
 
+/-- Exactly one natural parameter is chosen before the samples.
+The displayed condition contains only arithmetic and positive tests on entries of A. -/
+def erdos_332.answer (A : Set ℕ) : Prop :=
+  ∃ M : ℕ, 0 < M ∧ ∀ F : Set ℕ, F.Finite → F.ncard ≤ 2*M →
+    (∀ x ∈ F, ∃ E : Finset ℕ, x = ∑ i ∈ E, (3:ℕ)^i) →
+    (∃ d : ℕ, 0 < d ∧ ∀ i < M, ∃ x ∈ F, x+(d+i) ∈ F) →
+    ∃ t : ℕ, ∃ x ∈ F, ∃ y ∈ F, x < y ∧ t+x ∈ A ∧ t+y ∈ A
+
 /-- A single size H, with a possibly different shift for every sample.
 The test uses only memberships, never the set of recurring differences. -/
-def erdos_332.answer (A : Set ℕ) : Prop :=
+def uniformCondition (A : Set ℕ) : Prop :=
   ∃ H ≥ 2, ∀ F : Set ℕ, F.Finite → F.ncard = H →
     (∀ x ∈ F, ∃ E : Finset ℕ, x = ∑ i ∈ E, (3:ℕ)^i) →
     ∃ t : ℕ, ∃ x ∈ F, ∃ y ∈ F, x < y ∧ t+x ∈ A ∧ t+y ∈ A
+
+def BanachZero (A : Set ℕ) : Prop :=
+  ∀ K : ℕ, ∃ L : ℕ, ∀ N ≥ L, ∀ z : ℕ, K * (A ∩ Ico z (z + N)).ncard ≤ N
+
+namespace Probe
+
+def C : Set ℕ := {x | ∃ E : Finset ℕ, x = ∑ i ∈ E, (3:ℕ)^i}
+
+def eligible (M : ℕ) (F : Set ℕ) :=
+  F.Finite ∧ F ⊆ C ∧ F.ncard ≤ 2*M ∧ ∃ d : ℕ, 0 < d ∧
+    ∀ i < M, ∃ x ∈ F, x+(d+i) ∈ F
+
+end Probe
+open Probe
 
 def witnesses (A : Set ℕ) (d : ℤ) : Set (ℕ × ℕ) :=
   {p | p.1 ∈ A ∧ p.2 ∈ A ∧ (p.1 : ℤ) - p.2 = d}
@@ -131,9 +153,6 @@ theorem zero_mem {A : Set ℕ} {d : ℤ} (h : d ∈ D_A A) : (0 : ℤ) ∈ D_A A
   intro N
   obtain ⟨a,_,ha,_,hN,_,_⟩ := (mem_iff _ _).mp h N
   exact ⟨a,a,ha,ha,hN,hN,sub_self _⟩
-
-def BanachZero (A : Set ℕ) : Prop :=
-  ∀ K : ℕ, ∃ L : ℕ, ∀ N ≥ L, ∀ z : ℕ, K * (A ∩ Ico z (z + N)).ncard ≤ N
 
 /-- One slot code plus a bit identifying the endpoint gives an injection. -/
 private theorem count_slots {A : Set ℕ} (p : ℕ → ℕ) (B : ℕ) (code : ℕ → ℕ → ℕ)
@@ -287,7 +306,7 @@ theorem density_lift (A : Set ℕ) (hd : ¬BanachZero A) :
   rw [hc] at hn
   omega
 
-theorem positive_passes (A : Set ℕ) (hd : ¬BanachZero A) : erdos_332.answer A := by
+theorem positive_passes (A : Set ℕ) (hd : ¬BanachZero A) : uniformCondition A := by
   obtain ⟨H,hh,h⟩ := density_lift A hd
   exact ⟨H,hh,fun F hf hc _ => h F hf hc⟩
 
@@ -1072,7 +1091,7 @@ theorem fan_of_digits (E : Finset ℕ) (n : ℕ) (h : ∀ i ∈ E, i < n) :
     apply fan_expand (m := x+1) _ hx
     exact ⟨_,ih x b,Or.inr ⟨Nat.zero_le _,rfl⟩⟩
 
-theorem successes {A : Set ℕ} (a : erdos_332.answer A) :
+theorem successes {A : Set ℕ} (a : uniformCondition A) :
     ∃ H ≥ 2, samples A (fun _ => True) (fun _ => 0) H 2 := by
   obtain ⟨H,hh,h⟩ := a
   refine ⟨H,hh,?_⟩
@@ -1086,7 +1105,7 @@ theorem successes {A : Set ℕ} (a : erdos_332.answer A) :
   exact ⟨t,(one_lt_ncard small).mpr ⟨x,⟨hx,ax⟩,y,⟨hy,ay⟩,lt.ne⟩⟩
 
 theorem sparse_passes :
-    erdos_332.answer ternary ∧ BanachZero ternary ∧
+    uniformCondition ternary ∧ BanachZero ternary ∧
     ∀ x ∈ ternary, ∀ y ∈ ternary, ∀ z ∈ ternary, x + z = 2*y → x = y := by
   refine ⟨⟨2, le_rfl, ?_⟩, sparse Subset.rfl, no_three Subset.rfl⟩
   intro F hf hc hF
@@ -1100,14 +1119,698 @@ theorem sparse_passes :
   · exact ⟨0,x,hx,y,hy,lt,inside x hx,inside y hy⟩
   exact ⟨0,y,hy,x,hx,lt,inside y hy,inside x hx⟩
 
+namespace Probe
+
+def bound (M : ℕ) (A : Set ℕ) := ∀ z : ℤ, ∃ s ∈ D_A A, z ≤ s ∧ s < z+(M:ℤ)
+
+def run (M : ℕ) (S : Set ℕ) := ∃ d : ℕ, 0 < d ∧ ∀ i < M, d+i ∈ S
+
+def distances (F : Set ℕ) := {d : ℕ | 0 < d ∧ ∃ x ∈ F, x+d ∈ F}
+
+def tests (M : ℕ) : Set (Set ℕ) :=
+  {F | F.Finite ∧ F.ncard ≤ 2*M ∧ run M (distances F)}
+
+theorem small_test {M : ℕ} (hm : 0 < M) : finiteTests (tests M) := by
+  rintro F ⟨hf,_,d,_,hd⟩
+  obtain ⟨p,x,hx,hy⟩ := hd 0 hm
+  exact ⟨hf,(one_lt_ncard hf).mpr ⟨x,hx,_,hy,by omega⟩⟩
+
+theorem accepts {M : ℕ} (A : Set ℕ) (h : bound M A) : two A (tests M) := by
+  rintro F ⟨_,_,d,_,hd⟩
+  obtain ⟨z,hz,h1,h2⟩ := h d
+  let i := (z-d).toNat
+  have he : z = ((d+i:ℕ):ℤ) := by unfold i; omega
+  obtain ⟨p,x,hx,hy⟩ := hd i (by unfold i; omega)
+  obtain ⟨a,b,ha,hb,_,hbx,hz'⟩ := (mem_iff _ _).mp hz x
+  exact ⟨b-x,x,hx,_,hy,by omega,by rwa [show b-x+x=b by omega],
+    by rwa [show b-x+(x+(d+i))=a by omega]⟩
+
+/-- Adjoin a new pair to the right of an entire finite configuration.
+Its two endpoints may be placed arbitrarily far beyond all previous ones. -/
+theorem add_pair {T F : Set ℕ} (ht : thick T) (hf : F.Finite)
+    (hs : trapped T F) {d : ℕ} (hd : 0 < d) (hd' : d ∈ T) :
+    ∃ a : ℕ, (∀ x ∈ F, x < a) ∧ trapped T (insert a (insert (a+d) F)) := by
+  obtain ⟨B,hB⟩ := hf.bddAbove
+  obtain ⟨t,h⟩ := ht (1+B+d)
+  let a := t+1+B
+  have later (x : ℕ) (hx : x ∈ F) : x < a := by
+    have := hB hx
+    unfold a
+    omega
+  refine ⟨a,later,?_⟩
+  rintro x (rfl|rfl|hx) y (rfl|rfl|hy) hxy
+  · omega
+  · rwa [Nat.add_sub_cancel_left]
+  · have := later _ hy
+    omega
+  · omega
+  · omega
+  · have := later _ hy
+    omega
+  · have := hB hx
+    exact h _ (by unfold a; omega) (by unfold a; omega)
+  · have := hB hx
+    exact h _ (by unfold a; omega) (by unfold a; omega)
+  · exact hs _ hx _ hy hxy
+
+theorem grow {T : Set ℕ} (ht : thick T) (d : ℕ) (hd : 0 < d)
+    (m : ℕ) (h : ∀ i < m, d+i ∈ T) :
+    ∃ F : Set ℕ, F.Finite ∧ F.ncard ≤ 2*m ∧ trapped T F ∧
+      ∀ i < m, d+i ∈ distances F := by
+  induction m with
+  | zero =>
+    exact ⟨∅,finite_empty,by simp,by simp [trapped],by simp⟩
+  | succ m ih =>
+    obtain ⟨F,hf,hb,hs,hh⟩ := ih (fun i hi => h i (by omega))
+    obtain ⟨a,_,ha⟩ := add_pair ht hf hs (show 0 < d+m by omega) (h m (by omega))
+    refine ⟨_,(hf.insert (a+(d+m))).insert a,?_,ha,?_⟩
+    · have h1 := ncard_insert_le a (insert (a+(d+m)) F)
+      have h2 := ncard_insert_le (a+(d+m)) F
+      omega
+    intro i hi
+    by_cases he : i=m
+    · subst i
+      exact ⟨by omega,a,Or.inl rfl,Or.inr (Or.inl rfl)⟩
+    obtain ⟨h0,x,hx,hy⟩ := hh i (by omega)
+    exact ⟨h0,x,Or.inr (Or.inr hx),Or.inr (Or.inr hy)⟩
+
+theorem succeeds {M : ℕ} (hm : 0 < M) :
+    ∀ A : Set ℕ, two A (tests M) → HasBoundedGaps (D_A A) := by
+  apply (exactly (tests M) (small_test hm)).mpr
+  intro T ht
+  obtain ⟨t,h⟩ := ht M
+  obtain ⟨F,hf,hb,hs,hF⟩ := grow ht (t+1) (by omega) M
+    (fun i hi => h _ (by omega) (by omega))
+  obtain ⟨a,ha,b,hb',hlab,he⟩ := endpoints hf
+    ((small_test hm F ⟨hf,hb,t+1,by omega,hF⟩).2)
+  refine ⟨b-a,?_⟩
+  intro N
+  let q := N+1
+  have sq : ∀ x ∈ F, q+x ∈ shift q F := fun _ hx => ⟨_,hx,rfl⟩
+  refine ⟨shift q F,⟨hf.image _,by rwa [shift_size],t+1,by omega,?_⟩,q+a,sq a ha,q+b,
+    sq b hb',by omega,by omega,by unfold q; omega,?_,?_⟩
+  · intro i hi
+    obtain ⟨hd,x,hx,hy⟩ := hF i hi
+    exact ⟨hd,q+x,sq _ hx,by rw [Nat.add_assoc]; exact sq _ hy⟩
+  · rintro _ ⟨x,hx,rfl⟩
+    have := he _ hx
+    change q+a ≤ q+x ∧ q+x ≤ q+b
+    omega
+  · rintro _ ⟨x,hx,rfl⟩ _ ⟨y,hy,rfl⟩ l
+    change q+x < q+y at l
+    change (q+y)-(q+x) ∈ T
+    rw [show (q+y)-(q+x)=y-x by omega]
+    exact hs x hx y hy (by omega)
+
+/-- There is one fixed integer parameter. A test asks only for two
+distinct hits on one translate of the chosen finite sample. -/
+theorem characterize (A : Set ℕ) :
+    HasBoundedGaps (D_A A) ↔ ∃ M : ℕ, 0 < M ∧ two A (tests M) := by
+  constructor
+  · rintro ⟨M,hm,h⟩
+    exact ⟨M,hm,accepts A h⟩
+  · rintro ⟨_,hm,h⟩
+    exact succeeds hm A h
+
+def base (M R : ℕ) : ℕ → ℕ
+  | 0 => R+M+1
+  | n+1 => 4*(base M R n + n + M + 1)
+
+def bands (M R : ℕ) := {x : ℕ | ∃ n, base M R n ≤ x ∧ x ≤ base M R n + n}
+
+theorem big (M R n : ℕ) : R+M+n < base M R n := by
+  induction n with
+  | zero => simp [base]
+  | succ n ih => rw [base]; omega
+
+theorem jump {M R i j : ℕ} (h : i < j) :
+    4*(base M R i + i + M + 1) ≤ base M R j := by
+  have sm : StrictMono (base M R) := by
+    apply strictMono_nat_of_lt_succ
+    intro n
+    rw [base]
+    omega
+  have := sm.monotone (show i+1 ≤ j by omega)
+  rwa [base] at this
+
+theorem wide (M R : ℕ) : thick (bands M R) := by
+  intro n
+  exact ⟨base M R n,fun x he he' => ⟨n,he.le,he'⟩⟩
+
+theorem above {M R x : ℕ} (h : x ∈ bands M R) : R+M < x := by
+  obtain ⟨i,hi,_⟩ := h
+  have := big M R i
+  omega
+
+theorem no_sum {M R x y : ℕ} (hx : x ∈ bands M R) (hy : y ∈ bands M R)
+    (hl : x < y+M) (hr : y < x+M) : x+y ∉ bands M R := by
+  obtain ⟨i,hi,hi'⟩ := hx
+  obtain ⟨j,hj,hj'⟩ := hy
+  have he : i=j := by
+    rcases lt_trichotomy i j with h|h|h
+    · have := jump (M:=M) (R:=R) h
+      omega
+    · exact h
+    · have := jump (M:=M) (R:=R) h
+      omega
+  subst j
+  rintro ⟨k,hk,hk'⟩
+  rcases lt_trichotomy i k with h|h|h
+  · have := jump (M:=M) (R:=R) h
+    omega
+  · subst k
+    have := big M R i
+    omega
+  · have := jump (M:=M) (R:=R) h
+    omega
+
+theorem far {M R : ℕ} {F : Set ℕ} (hf : trapped (bands M R) F)
+    {x y : ℕ} (hx : x ∈ F) (hy : y ∈ F) (hl : x < y+M) (hr : y < x+M) : x = y := by
+  rcases lt_trichotomy x y with h|h|h
+  · have := above (hf _ hx _ hy h)
+    omega
+  · exact h
+  · have := above (hf _ hy _ hx h)
+    omega
+
+theorem length_in {T F : Set ℕ} (ht : trapped T F) {d : ℕ} (h : d ∈ distances F) : d ∈ T := by
+  obtain ⟨hd,x,hx,hy⟩ := h
+  have hh := ht x hx (x+d) hy (by omega)
+  rwa [Nat.add_sub_cancel_left] at hh
+
+/-- All M edges witnessing a run have disjoint endpoints. -/
+theorem costly {M R : ℕ} {F : Set ℕ} (hf : F.Finite)
+    (ht : trapped (bands M R) F) (hr : run M (distances F)) : 2*M ≤ F.ncard := by
+  obtain ⟨d,hd,h⟩ := hr
+  choose! x hx hy using fun i hi => (h i hi).2
+  have inc (i j : ℕ) (hi : i < M) (hj : j < M) (he : x i = x j) : i=j := by
+    have := far ht (hy i hi) (hy j hj) (by omega) (by omega)
+    omega
+  have ends (i j : ℕ) (hi : i < M) (hj : j < M)
+      (he : x i+(d+i) = x j+(d+j)) : i=j := by
+    have := far ht (hx i hi) (hx j hj) (by omega) (by omega)
+    omega
+  have dis (i j : ℕ) (hi : i < M) (hj : j < M) : x i+(d+i) ≠ x j := by
+    intro he
+    have hn := no_sum (length_in ht (h i hi)) (length_in ht (h j hj)) (by omega) (by omega)
+    apply hn
+    have hc := ht (x i) (hx i hi) _ (hy j hj) (by omega)
+    rwa [show x j+(d+j)-x i=(d+i)+(d+j) by omega] at hc
+  let f (i : ℕ) := if i < M then x i else x (i-M)+(d+(i-M))
+  have maps : ∀ i ∈ Iio (2*M), f i ∈ F := by
+    intro i hi
+    rw [mem_Iio] at hi
+    unfold f
+    split
+    · exact hx _ (by omega)
+    · exact hy _ (by omega)
+  have inj : InjOn f (Iio (2*M)) := by
+    intro i hi j hj he
+    rw [mem_Iio] at hi hj
+    unfold f at he
+    split at he <;> split at he
+    · exact inc i j (by omega) (by omega) he
+    · exact (dis (j-M) i (by omega) (by omega) he.symm).elim
+    · exact (dis (i-M) j (by omega) (by omega) he).elim
+    · have := ends (i-M) (j-M) (by omega) (by omega) he
+      omega
+  have hb := ncard_le_ncard_of_injOn f maps inj hf
+  rwa [← Finset.coe_Iio, ncard_coe_finset, Nat.card_Iio] at hb
+
+def thin (T : Set ℕ) := islands T (fun _ => 0)
+
+theorem thin_zero (T : Set ℕ) : BanachZero (thin T) := islands_zero _ _
+
+theorem uniform :
+    ∃ b : ℕ → ℕ, ∀ T : Set ℕ, ∀ d ∈ T, 0 < d →
+      ∀ a ∈ thin T, a+d ∈ thin T → a ≤ b d := by
+  choose c hc using fun d : ℕ => cutoffs (thin {d})
+  refine ⟨fun d => c d d,?_⟩
+  intro T d hd hp a ha ha'
+  have sub : thin T ⊆ thin {d} := by
+    rintro x ⟨i,⟨he,h1,h2⟩,hx⟩
+    refine ⟨i,⟨he,h1,?_⟩,hx⟩
+    intro ht
+    apply h2
+    rw [mem_singleton_iff] at ht
+    rwa [ht]
+  exact hc d d (avoids _ hp (mem_singleton d)) _ (sub ha) (sub ha')
+
+theorem recovers {T : Set ℕ} {d : ℕ} (h : 0 < d) (hd : d ∉ T) :
+    (d:ℤ) ∈ D_A (thin T) := by
+  apply (mem_iff _ _).mpr
+  intro N
+  obtain ⟨a,ha,h1,h2⟩ := put_pair (fun _ => 0) h
+    (show d ∈ T → N ≤ 0 from fun ht => (hd ht).elim)
+  exact ⟨_,_,h2,h1,by omega,ha,by omega⟩
+
+theorem no_run_bound {M : ℕ} {T : Set ℕ} (ht : ¬run M T) :
+    bound M (thin T) := by
+  have pos (d : ℕ) (hd : 0 < d) :
+      ∃ s ∈ D_A (thin T), (d:ℤ) ≤ s ∧ s < (d:ℤ)+M := by
+    have h : ¬∀ i < M, d+i ∈ T := fun h => ht ⟨d,hd,h⟩
+    obtain ⟨i,hi⟩ := not_forall.mp h
+    have h' := not_imp.mp hi
+    exact ⟨_,recovers (by omega) h'.2,by omega,by omega⟩
+  intro z
+  by_cases hz : 0 < z
+  · obtain ⟨s,hs,h1,h2⟩ := pos z.toNat (by omega)
+    exact ⟨_,hs,by omega,by omega⟩
+  by_cases hh : 0 < z+M
+  · obtain ⟨s,hs,_⟩ := pos 1 (by decide)
+    exact ⟨0,zero_mem hs,by omega,hh⟩
+  obtain ⟨s,hs,h1,h2⟩ := pos (1-z-M).toNat (by omega)
+  exact ⟨-s,Patch.flip _ _ hs,by omega,by omega⟩
+
+theorem least {M : ℕ} {T : Set ℕ} (ht : ∀ i : ℕ, 0 < i → i < M → i ∈ T)
+    {k : ℕ} (hk : k < M) : ¬bound k (thin T) := by
+  intro h
+  obtain ⟨s,hs,h1,h2⟩ := h 1
+  apply avoids (fun _ => 0) (by omega : 0 < s.toNat) (ht s.toNat (by omega) (by omega))
+  rwa [show (s.toNat:ℤ)=s by omega]
+
+def sound (P : Set (Set ℕ)) := ∀ A, two A P → HasBoundedGaps (D_A A)
+
+def less (M : ℕ) (P : Set (Set ℕ)) := ∀ F ∈ P, F.ncard < 2*M
+
+def rejects (b : ℕ → ℕ) (P : Set (Set ℕ)) (S : Set ℕ) :=
+  ∃ F ∈ P, ∀ x ∈ F, ∀ y ∈ F, x < y → y-x ∈ S ∧ b (y-x) < x
+
+theorem single {M : ℕ} (b : ℕ → ℕ) (P : Set (Set ℕ))
+    (hf : finiteTests P) (hs : sound P) (hb : less M P) (R : ℕ) :
+    ∃ S : Set ℕ, ∃ U : ℕ, R < U ∧ (∀ s ∈ S, R+M < s ∧ s ≤ U) ∧
+      ¬run M S ∧ rejects b P S := by
+  have hh := (exactly P hf).mp hs _ (wide M R)
+  obtain ⟨F,hF,h⟩ := (span_iff hf _).mpr hh b
+  have tr : trapped (bands M R) F := fun _ hx _ hy hl => (h _ hx _ hy hl).1
+  obtain ⟨B,hB⟩ := (hf _ hF).1.bddAbove
+  refine ⟨distances F,R+B+1,by omega,?_,?_,F,hF,?_⟩
+  · intro s hs
+    have := above (length_in tr hs)
+    obtain ⟨_,x,_,hy⟩ := hs
+    have := hB hy
+    omega
+  · intro hy
+    exact (not_lt.mpr (costly (hf _ hF).1 tr hy)) (hb F hF)
+  · intro x hx y hy hl
+    exact ⟨⟨by omega,x,hx,by rwa [show x+(y-x)=y by omega]⟩,(h _ hx _ hy hl).2⟩
+
+def levels (u : ℕ → ℕ → ℕ) (M : ℕ) : ℕ → ℕ
+  | 0 => M
+  | n+1 => u n (levels u M n)
+
+theorem glue {M : ℕ} {S : ℕ → Set ℕ} {p : ℕ → ℕ}
+    (h0 : p 0 = M) (h : StrictMono p)
+    (hs : ∀ n, ∀ d ∈ S n, p n+M < d ∧ d ≤ p (n+1)) (hr : ∀ n, ¬run M (S n)) :
+    ¬run M {d : ℕ | d < M ∨ ∃ n, d ∈ S n} := by
+  rintro ⟨d,hd,hh⟩
+  have hm : 0 < M := by
+    by_contra! hz
+    exact hr 0 ⟨1,by omega,fun i hi => (by omega)⟩
+  have hd0 : d < M ∨ ∃ n, d ∈ S n := by simpa using hh 0 hm
+  rcases hd0 with hlt|⟨n,hn⟩
+  · have hc : M < M ∨ ∃ n, M ∈ S n := by
+      have := hh (M-d) (by omega)
+      rwa [show d+(M-d)=M by omega] at this
+    rcases hc with bad|⟨n,hn⟩
+    · omega
+    · have := hs n M hn
+      omega
+  have hnr := hs n d hn
+  apply hr n
+  refine ⟨d,hd,?_⟩
+  intro i hi
+  rcases hh i hi with hl|⟨k,hk⟩
+  · have := h.monotone (Nat.zero_le n)
+    omega
+  have hkr := hs k (d+i) hk
+  rcases lt_trichotomy n k with hnk|hnk|hnk
+  · have := h.monotone (show n+1 ≤ k by omega)
+    omega
+  · rwa [hnk]
+  · have := h.monotone (show k+1 ≤ n by omega)
+    omega
+
+/-- Every sufficient family limited to less than 2M points per sample
+misses some sparse set of exact gap bound M, simultaneously for countably
+many families. The failed tests need only demand two hits once. -/
+theorem diagonalize (M : ℕ) (P : ℕ → Set (Set ℕ)) (hf : ∀ i, finiteTests (P i))
+    (hs : ∀ i, sound (P i)) (hb : ∀ i, less M (P i)) :
+    ∃ A : Set ℕ, BanachZero A ∧ bound M A ∧
+      (∀ k < M, ¬bound k A) ∧ ∀ i, ¬two A (P i) := by
+  obtain ⟨b,hb'⟩ := uniform
+  choose S u hu ht hr he using fun i => single b (P i) (hf i) (hs i) (hb i)
+  let p := levels u M
+  have sm : StrictMono p := strictMono_nat_of_lt_succ (fun i => hu i (p i))
+  let T := {d : ℕ | d < M ∨ ∃ i, d ∈ S i (p i)}
+  have nr : ¬run M T := glue (p:=p) rfl sm
+    (fun i => ht i (p i)) (fun i => hr i (p i))
+  refine ⟨thin T,thin_zero _,no_run_bound nr,fun _ hk => least (fun _ _ h => Or.inl h) hk,?_⟩
+  intro i hi
+  obtain ⟨F,hF,h⟩ := he i (p i)
+  obtain ⟨t,x,hx,y,hy,hl,h1,h2⟩ := hi F hF
+  obtain ⟨hd,hh⟩ := h x hx y hy hl
+  have := hb' T (y-x) (Or.inr ⟨i,hd⟩) (by omega) (t+x) h1
+    (by rwa [show t+x+(y-x)=t+y by omega])
+  omega
+
+def digitTests (M : ℕ) := {F | F ∈ tests M ∧ F ⊆ ternary}
+
+theorem pair_digit (d : ℕ) : ∃ n x : ℕ, x ∈ fan 0 n ∧ x+d ∈ fan 0 n := by
+  let n := 2*d
+  have hn : (n:ℤ) < (3:ℤ)^n := by
+    exact_mod_cast (Nat.lt_pow_self (n := n) (by decide : 1 < 3))
+  obtain ⟨a,ha,b,hb,he⟩ := realize (Nat.zero_le n) d (by simp)
+    (by omega) (by unfold n at *; omega)
+  exact ⟨n,b,hb,by rwa [show b+d=a by omega]⟩
+
+theorem jump_digits {T : Set ℕ} (ht : thick T) (m : ℕ) :
+    ∃ n ≥ m, ∃ a ∈ fan m n, ∃ b ∈ fan m n,
+    ∀ x ∈ fan 0 m, ∀ y ∈ fan 0 m, b+x < a+y ∧ (a+y)-(b+x) ∈ T := by
+  let Q : ℕ := 3^m
+  have hp : 0 < Q := Nat.pow_pos (by decide)
+  obtain ⟨t,h⟩ := ht (4*Q)
+  let w := t+2*Q
+  let v := w-w%Q
+  have hv : t+Q < v ∧ v ≤ t+2*Q := by
+    have := Nat.mod_lt w hp
+    unfold v w at *
+    omega
+  have hd : (3:ℤ)^m ∣ (v:ℤ) := by
+    have hh : Q ∣ v := by
+      have := Nat.mod_add_div w Q
+      exact ⟨w/Q,by unfold v; omega⟩
+    unfold Q at hh
+    exact_mod_cast hh
+  let n := m+2*v
+  have hmn : m ≤ n := by unfold n; omega
+  have hn : (n:ℤ) < (3:ℤ)^n := by
+    exact_mod_cast (Nat.lt_pow_self (n := n) (by decide : 1 < 3))
+  obtain ⟨a,ha,b,hb,he⟩ := realize hmn v hd (by omega) (by unfold n at *; omega)
+  refine ⟨n,hmn,a,ha,b,hb,?_⟩
+  intro x hx y hy
+  have h1 : 2*x<Q := shortFan hx
+  have h2 : 2*y<Q := shortFan hy
+  exact ⟨by omega,h _ (by omega) (by omega)⟩
+
+theorem together_digits {T F G : Set ℕ} (ht : thick T)
+    {m : ℕ} (hf : F ⊆ fan 0 m) (hg : G ⊆ fan 0 m)
+    (tF : trapped T F) (tG : trapped T G) :
+    ∃ n : ℕ, ∃ W ⊆ fan 0 n, trapped T W ∧ W.ncard ≤ F.ncard+G.ncard ∧
+      distances F ⊆ distances W ∧ distances G ⊆ distances W := by
+  obtain ⟨n,hmn,a,ha,b,hb,h⟩ := jump_digits ht m
+  have add {p x : ℕ} (hp : p ∈ fan m n) (hx : x ∈ fan 0 m) : p+x ∈ fan 0 n := by
+    apply (splitFan hmn _).mpr
+    exact ⟨p,by simpa using hp,x,hx,rfl⟩
+  let W := shift b F ∪ shift a G
+  refine ⟨n,W,?_,?_,?_,?_,?_⟩
+  · rintro _ (⟨x,hx,rfl⟩|⟨x,hx,rfl⟩)
+    · exact add hb (hf hx)
+    · exact add ha (hg hx)
+  · rintro _ (⟨x,hx,rfl⟩|⟨x,hx,rfl⟩) _ (⟨y,hy,rfl⟩|⟨y,hy,rfl⟩) l
+    · change b+y-(b+x) ∈ T
+      rw [Nat.add_sub_add_left]
+      exact tF _ hx _ hy (Nat.lt_of_add_lt_add_left l)
+    · exact (h x (hf hx) y (hg hy)).2
+    · exact (not_lt.mpr (h y (hf hy) x (hg hx)).1.le l).elim
+    · change a+y-(a+x) ∈ T
+      rw [Nat.add_sub_add_left]
+      exact tG _ hx _ hy (Nat.lt_of_add_lt_add_left l)
+  · have := ncard_union_le (shift b F) (shift a G)
+    rwa [shift_size, shift_size] at this
+  · rintro d ⟨hd,x,hx,hy⟩
+    exact ⟨hd,b+x,Or.inl ⟨_,hx,rfl⟩,Or.inl ⟨_,hy,(Nat.add_assoc _ _ _).symm⟩⟩
+  · rintro d ⟨hd,x,hx,hy⟩
+    exact ⟨hd,a+x,Or.inr ⟨_,hx,rfl⟩,Or.inr ⟨_,hy,(Nat.add_assoc _ _ _).symm⟩⟩
+
+theorem digit_grow {T : Set ℕ} (ht : thick T) (d : ℕ) (hd : 0 < d)
+    (M : ℕ) (h : ∀ i < M, d+i ∈ T) :
+    ∃ n : ℕ, ∃ F ⊆ fan 0 n, F.ncard ≤ 2*M ∧ trapped T F ∧
+      ∀ i < M, d+i ∈ distances F := by
+  induction M with
+  | zero => exact ⟨0,∅,empty_subset _,by simp,by simp [trapped],by simp⟩
+  | succ M ih =>
+    obtain ⟨k,F,hF,hb,tF,hw⟩ := ih (fun i hi => h i (by omega))
+    obtain ⟨l,x,hx,hy⟩ := pair_digit (d+M)
+    let G : Set ℕ := {x,x+(d+M)}
+    have hg : G ⊆ fan 0 l := by
+      exact insert_subset hx (singleton_subset_iff.mpr hy)
+    have tG : trapped T G := by
+      intro a ha b hb' he
+      simp only [G, mem_insert_iff, mem_singleton_iff] at ha hb'
+      rw [show b-a=d+M by omega]
+      exact h M (by omega)
+    have hgc : G.ncard ≤ 2 := by
+      simpa using ncard_insert_le x ({x+(d+M)} : Set ℕ)
+    have hf' : F ⊆ fan 0 (max k l) := fun _ hz => fan_expand (hF hz) (le_max_left _ _)
+    have hg' : G ⊆ fan 0 (max k l) := fun _ hz => fan_expand (hg hz) (le_max_right _ _)
+    obtain ⟨n,W,hW,tW,hwc,h1,h2⟩ := together_digits ht hf' hg' tF tG
+    refine ⟨n,W,hW,by omega,tW,?_⟩
+    intro i hi
+    by_cases he : i=M
+    · subst i
+      exact h2 ⟨by omega,x,by simp [G],by simp [G]⟩
+    exact h1 (hw i (by omega))
+
+theorem digit_finite {M : ℕ} (hm : 0 < M) : finiteTests (digitTests M) :=
+  fun _ h => small_test hm _ h.1
+
+theorem digit_accepts {M : ℕ} (A : Set ℕ) (h : bound M A) : two A (digitTests M) :=
+  fun F hf => accepts A h F hf.1
+
+theorem digit_succeeds {M : ℕ} (hm : 0 < M) :
+    ∀ A : Set ℕ, two A (digitTests M) → HasBoundedGaps (D_A A) := by
+  apply (exactly (digitTests M) (digit_finite hm)).mpr
+  intro T ht
+  obtain ⟨t,h⟩ := ht M
+  obtain ⟨k,F,hs',hb,hs,hF⟩ := digit_grow ht (t+1) (by omega) M
+    (fun i hi => h _ (by omega) (by omega))
+  have hf := (fan_finite 0 k).subset hs'
+  obtain ⟨a,ha,b,hb',hlab,he⟩ := endpoints hf
+    ((small_test hm F ⟨hf,hb,t+1,by omega,hF⟩).2)
+  refine ⟨b-a,?_⟩
+  intro N
+  let n := k+N
+  let q := 3^n
+  have large : n < q := Nat.lt_pow_self (by decide : 1 < 3)
+  have sq : ∀ x ∈ F, q+x ∈ shift q F := fun _ hx => ⟨_,hx,rfl⟩
+  have digs : shift q F ⊆ ternary := by
+    rintro _ ⟨x,hx,rfl⟩
+    refine ⟨n+1,x,?_,Or.inr ⟨Nat.zero_le _,rfl⟩⟩
+    exact fan_expand (hs' hx) (by unfold n; omega)
+  refine ⟨shift q F,⟨⟨hf.image _,by rwa [shift_size],t+1,by omega,?_⟩,digs⟩,q+a,sq a ha,q+b,
+    sq b hb',by omega,by omega,by unfold n at *; omega,?_,?_⟩
+  · intro i hi
+    obtain ⟨hd,x,hx,hy⟩ := hF i hi
+    exact ⟨hd,q+x,sq _ hx,by rw [Nat.add_assoc]; exact sq _ hy⟩
+  · rintro _ ⟨x,hx,rfl⟩
+    have := he _ hx
+    change q+a ≤ q+x ∧ q+x ≤ q+b
+    omega
+  · rintro _ ⟨x,hx,rfl⟩ _ ⟨y,hy,rfl⟩ l
+    change q+x < q+y at l
+    change (q+y)-(q+x) ∈ T
+    rw [show (q+y)-(q+x)=y-x by omega]
+    exact hs x hx y hy (by omega)
+
+/-- Necessary and sufficient on arbitrary sets, using only
+zero-one ternary samples. -/
+theorem digit_iff (A : Set ℕ) :
+    HasBoundedGaps (D_A A) ↔ ∃ M : ℕ, 0 < M ∧ two A (digitTests M) := by
+  constructor
+  · rintro ⟨M,hm,h⟩
+    exact ⟨M,hm,digit_accepts A h⟩
+  · rintro ⟨_,hm,h⟩
+    exact digit_succeeds hm A h
+
+def togetherTest {ι : Type} (A : ι → Set ℕ) (M : ℕ) :=
+  ∀ F ∈ digitTests M, ∃ x ∈ F, ∃ y ∈ F, x < y ∧
+    ∀ i, ∃ t : ℕ, t+x ∈ A i ∧ t+y ∈ A i
+
+theorem joint_iff {ι : Type} (A : ι → Set ℕ) :
+    HasBoundedGaps (joint A) ↔ ∃ M : ℕ, 0 < M ∧ togetherTest A M := by
+  constructor
+  · rintro ⟨M,hm,h⟩
+    refine ⟨M,hm,?_⟩
+    rintro F ⟨⟨_,_,d,_,hd⟩,_⟩
+    obtain ⟨z,hz,h1,h2⟩ := h d
+    let j := (z-d).toNat
+    have he : z = ((d+j:ℕ):ℤ) := by unfold j; omega
+    obtain ⟨p,x,hx,hy⟩ := hd j (by unfold j; omega)
+    refine ⟨x,hx,_,hy,by omega,?_⟩
+    intro i
+    obtain ⟨a,b,ha,hb,_,hbx,hz'⟩ := (mem_iff _ _).mp (hz i) x
+    exact ⟨b-x,by rwa [show b-x+x=b by omega],
+      by rwa [show b-x+(x+(d+j))=a by omega]⟩
+  rintro ⟨M,hm,h⟩
+  by_contra hn
+  let T := joined (missing A)
+  have ht := (obstruction A).mp hn
+  have limits : ∀ d ∈ T, ∃ N : ℕ, ∀ x > N,
+      ¬∀ i, ∃ a : ℕ, a+x ∈ A i ∧ a+(x+d) ∈ A i := by
+    rintro d ⟨i,hi⟩
+    obtain ⟨b,hb⟩ := cutoffs (A i)
+    refine ⟨b d,?_⟩
+    intro x hx hh
+    obtain ⟨a,ha,ha'⟩ := hh i
+    have := hb d hi (a+x) ha (by rwa [Nat.add_assoc])
+    omega
+  choose! b hb using limits
+  have hh := (exactly (digitTests M) (digit_finite hm)).mp (digit_succeeds hm) T ht
+  obtain ⟨F,hF,hg⟩ := (span_iff (digit_finite hm) T).mpr hh b
+  obtain ⟨x,hx,y,hy,l,hi⟩ := h F hF
+  obtain ⟨hd,hb'⟩ := hg _ hx _ hy l
+  exact hb _ hd x hb' (by rwa [show x+(y-x)=y by omega])
+
+/-- The parameter need not bound gaps for the admitted input. -/
+theorem arbitrary_gap (K : ℕ) :
+    ∃ A : Set ℕ, BanachZero A ∧ two A (tests 2) ∧ ¬bound K A := by
+  let L := K+2
+  let T := Ico L (2*L)
+  refine ⟨thin T,thin_zero _,?_,?_⟩
+  · rintro F ⟨_,_,d,hd,h⟩
+    have hex : ∃ x ∈ F, ∃ y ∈ F, x < y ∧ y-x ∉ T := by
+      by_contra hn
+      have ht : trapped T F := fun _ hx _ hy hl =>
+        Classical.byContradiction fun hm => hn ⟨_,hx,_,hy,hl,hm⟩
+      obtain ⟨_,x,hx,hx'⟩ := h 0 (by decide)
+      obtain ⟨_,y,hy,hy'⟩ := h 1 (by decide)
+      have hs : ∀ a ∈ F, ∀ b ∈ F, a < b → L ≤ b-a ∧ b-a < 2*L :=
+        fun _ ha _ hb hl => ht _ ha _ hb hl
+      have := hs _ hx _ hx' (by omega)
+      rcases lt_trichotomy x y with he | he | he
+      · have := hs _ hx _ hy he
+        have := hs _ hx _ hy' (by omega)
+        omega
+      · have := hs _ hx' _ hy' (by omega)
+        unfold L at *
+        omega
+      · have := hs _ hy _ hx he
+        have := hs _ hy _ hx' (by omega)
+        omega
+    obtain ⟨x,hx,y,hy,hl,hn⟩ := hex
+    obtain ⟨a,ha,ha',ha''⟩ := put_pair (fun _ => 0) (by omega : 0 < y-x)
+      (show y-x ∈ T → x ≤ 0 from fun ht => (hn ht).elim)
+    exact ⟨a-x,x,hx,y,hy,hl,by rw [show a-x+x=a by omega];exact ha',
+      by rw [show a-x+y=a+(y-x) by omega];exact ha''⟩
+  · intro h
+    obtain ⟨s,hs,h1,h2⟩ := h L
+    have he : s.toNat ∈ T := by
+      rw [show T=Ico L (2*L) from rfl,mem_Ico]
+      unfold L at *
+      omega
+    apply avoids (fun _ => 0) (by unfold L at *;omega : 0 < s.toNat) he
+    rwa [show (s.toNat:ℤ)=s by omega]
+
+theorem C_eq : C = ternary := by
+  ext x
+  constructor
+  · rintro ⟨E,rfl⟩
+    obtain ⟨n,hn⟩ := E.finite_toSet.bddAbove
+    exact ⟨n+1,fan_of_digits E _ (fun i hi => Nat.lt_succ_of_le (hn hi))⟩
+  · rintro ⟨n,h⟩
+    obtain ⟨E,_,he⟩ := digits_of_fan h
+    exact ⟨E,he⟩
+
+theorem eligible_iff (M : ℕ) (F : Set ℕ) : eligible M F ↔ F ∈ digitTests M := by
+  unfold eligible
+  rw [C_eq]
+  constructor
+  · rintro ⟨hf,hc,hn,d,hd,h⟩
+    exact ⟨⟨hf,hn,d,hd,fun i hi => ⟨by omega,h i hi⟩⟩,hc⟩
+  · rintro ⟨⟨hf,hn,d,hd,h⟩,hc⟩
+    exact ⟨hf,hc,hn,d,hd,fun i hi => (h i hi).2⟩
+
+theorem sharp (M K : ℕ) (hm : 0 < M) :
+    (∃ P : ℕ → Set (Set ℕ),
+      (∀ i, ∀ F ∈ P i, F.Finite ∧ 2 ≤ F.ncard ∧ F.ncard ≤ K) ∧
+      (∀ i, ∀ A, two A (P i) → HasBoundedGaps (D_A A)) ∧
+      ∀ A, BanachZero A → bound M A → (∀ k < M, ¬bound k A) →
+          ∃ i, two A (P i)) ↔ 2*M ≤ K := by
+  constructor
+  · rintro ⟨P,hf,hs,h⟩
+    by_contra! hK
+    obtain ⟨A,hz,hb,hl,hn⟩ := diagonalize M P
+      (fun i F he => ⟨(hf i F he).1,(hf i F he).2.1⟩) hs
+      (fun i F he => lt_of_le_of_lt (hf i F he).2.2 hK)
+    obtain ⟨i,hi⟩ := h A hz hb hl
+    exact hn i hi
+  intro hK
+  refine ⟨fun _ => digitTests M,?_,fun _ => digit_succeeds hm,?_⟩
+  · intro _ F he
+    have hu := digit_finite hm F he
+    exact ⟨hu.1,hu.2,he.1.2.1.trans hK⟩
+  · intro A _ h _
+    exact ⟨0,digit_accepts _ h⟩
+
+end Probe
+
+theorem erdos_332_exact (A : Set ℕ) : erdos_332.answer A ↔ HasBoundedGaps (D_A A) := by
+  rw [digit_iff]
+  constructor
+  · rintro ⟨M,hm,h⟩
+    refine ⟨M,hm,?_⟩
+    intro F he
+    obtain ⟨hf,hc,hn,hr⟩ := (eligible_iff _ _).mpr he
+    exact h F hf hn (fun _ hx => hc hx) hr
+  · rintro ⟨M,hm,h⟩
+    refine ⟨M,hm,?_⟩
+    intro F hf hn hc hr
+    exact h F ((eligible_iff _ _).mp ⟨hf,fun _ hx => hc _ hx,hn,hr⟩)
+
 theorem erdos_332 (A : Set ℕ) : erdos_332.answer A → HasBoundedGaps (D_A A) := by
+  exact (erdos_332_exact A).mp
+
+theorem erdos_332_common {ι : Type} (A : ι → Set ℕ) :
+    HasBoundedGaps {z | ∀ i, z ∈ D_A (A i)} ↔
+    ∃ M : ℕ, 0 < M ∧ ∀ F : Set ℕ, eligible M F →
+      ∃ x ∈ F, ∃ y ∈ F, x < y ∧ ∀ i, ∃ t : ℕ, t+x ∈ A i ∧ t+y ∈ A i := by
+  simp only [eligible_iff]
+  exact joint_iff A
+
+theorem erdos_332_cost (M K : ℕ) (hm : 0 < M) :
+    let passes := fun (A : Set ℕ) (P : Set (Set ℕ)) =>
+      ∀ F ∈ P, ∃ t : ℕ, ∃ x ∈ F, ∃ y ∈ F, x < y ∧ t+x ∈ A ∧ t+y ∈ A
+    let gap := fun (m : ℕ) (A : Set ℕ) =>
+      ∀ z : ℤ, ∃ d ∈ D_A A, z ≤ d ∧ d < z+(m:ℤ)
+    (∃ P : ℕ → Set (Set ℕ),
+      (∀ i, ∀ F ∈ P i, F.Finite ∧ 2 ≤ F.ncard ∧ F.ncard ≤ K) ∧
+      (∀ i, ∀ A, passes A (P i) → HasBoundedGaps (D_A A)) ∧
+      ∀ A, (∀ l : ℕ, ∃ n : ℕ, ∀ N ≥ n, ∀ z : ℕ, l * (A ∩ Ico z (z+N)).ncard ≤ N) →
+        gap M A → (∀ k < M, ¬gap k A) → ∃ i, passes A (P i)) ↔ 2*M ≤ K := by
+  exact sharp M K hm
+
+theorem erdos_332_coverage (M : ℕ) (hm : 0 < M) :
+    (∀ A : Set ℕ, (∀ z : ℤ, ∃ s ∈ D_A A, z ≤ s ∧ s < z+(M:ℤ)) →
+      ∀ F : Set ℕ, eligible M F →
+        ∃ t : ℕ, ∃ x ∈ F, ∃ y ∈ F, x < y ∧ t+x ∈ A ∧ t+y ∈ A) ∧
+    (∀ A : Set ℕ, (∀ F : Set ℕ, eligible M F →
+        ∃ t : ℕ, ∃ x ∈ F, ∃ y ∈ F, x < y ∧ t+x ∈ A ∧ t+y ∈ A) →
+      HasBoundedGaps (D_A A)) := by
+  simp only [eligible_iff]
+  exact ⟨fun A => digit_accepts A,digit_succeeds hm⟩
+
+theorem erdos_332_unbounded (K : ℕ) :
+    ∃ A : Set ℕ, BanachZero A ∧
+      (∀ F : Set ℕ, eligible 2 F →
+        ∃ t : ℕ, ∃ x ∈ F, ∃ y ∈ F, x < y ∧ t+x ∈ A ∧ t+y ∈ A) ∧
+      ¬∀ z : ℤ, ∃ d ∈ D_A A, z ≤ d ∧ d < z+(K:ℤ) := by
+  obtain ⟨A,hz,h,hn⟩ := arbitrary_gap K
+  exact ⟨A,hz,fun F hf => h F ((eligible_iff _ _).mp hf).1,hn⟩
+
+theorem erdos_332_catalogue : BanachZero C ∧
+    ∀ x ∈ C, ∀ y ∈ C, ∀ z ∈ C, x+z=2*y → x=y := by
+  rw [C_eq]
+  exact ⟨sparse (Subset.refl _),no_three (Subset.refl _)⟩
+
+theorem erdos_332_uniform (A : Set ℕ) : uniformCondition A → HasBoundedGaps (D_A A) := by
   intro a
   obtain ⟨H,hh,hs⟩ := successes a
   have late := sample_late hs (q := 0) (fun N => ⟨N,le_rfl,trivial,rfl⟩)
   exact force (flip A) (sample_bound late le_rfl)
 
 theorem erdos_332_simultaneous {ι : Type} [Finite ι] (A : ι → Set ℕ)
-    (h : ∀ i, erdos_332.answer (A i)) :
+    (h : ∀ i, uniformCondition (A i)) :
     HasBoundedGaps {z | ∀ i, z ∈ D_A (A i)} := by
   apply simultaneous
   intro i
@@ -1116,8 +1819,8 @@ theorem erdos_332_simultaneous {ι : Type} [Finite ι] (A : ι → Set ℕ)
 
 theorem erdos_332_strict :
     ((∀ A : Set ℕ, (¬∀ K : ℕ, ∃ L : ℕ, ∀ N ≥ L, ∀ z : ℕ,
-       K * (A ∩ Ico z (z+N)).ncard ≤ N) → erdos_332.answer A)) ∧
-    (∃ A : Set ℕ, erdos_332.answer A ∧
+       K * (A ∩ Ico z (z+N)).ncard ≤ N) → uniformCondition A)) ∧
+    (∃ A : Set ℕ, uniformCondition A ∧
       (∀ K : ℕ, ∃ L : ℕ, ∀ N ≥ L, ∀ z : ℕ, K * (A ∩ Ico z (z+N)).ncard ≤ N) ∧
       ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A, x+z=2*y → x=y) := by
   exact ⟨positive_passes, Patch.ternary, sparse_passes⟩

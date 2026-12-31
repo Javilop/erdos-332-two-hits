@@ -2,13 +2,13 @@
 version: "v0.4"
 
 project:
-  name: "Two hits suffice for recurring differences"
+  name: "An exact two-hit test for recurring differences"
   description: >-
-    A translate hitting a set twice for each fixed-size ternary sample
-    suffices for syndetic recurring differences, even in common for finite
-    lists. The test strictly weakens positive upper Banach density. An
-    exact theorem classifies all systems of finite two-hit demands and
-    supplies sparse counterexamples whenever they fail.
+    Exact membership tests for bounded gaps in recurring differences,
+    including an optimal sample cost of 2M, a common-pair version for
+    arbitrary collections and the earlier sufficient criterion for
+    unfiltered samples. The cost lower bound allows countably many
+    alternative rules and applies to sparse inputs.
   authors: ["Javi Lopez"]
   responsible_maintainers: ["Javi Lopez"]
   license: "Apache-2.0"
@@ -18,11 +18,20 @@ classification:
   msc2020: ["11B13", "11B05", "05D10"]
 
 sources:
+  - title: "An exact two-hit test for recurring differences"
+    authors: ["Javi Lopez"]
+    type: "other"
+    relationship: "adapts"
+    id: "https://github.com/Javilop/erdos-332-syndetic-completeness/blob/499e7e1dfabf0ca7e0362479c22f5edb7d02594f/probes/ARITY.pdf"
+    location: "Theorems 1, 3 and 4 and Section 4"
+    note: >-
+      The raw entry test, the arbitrary-collection theorem, the optimal
+      cost and the lack of a gap estimate at a fixed test parameter.
   - title: "Two hits suffice for recurring differences"
     authors: ["Javi Lopez"]
     type: "other"
     relationship: "adapts"
-    id: "https://github.com/Javilop/erdos-332-syndetic-completeness/blob/70ea42ced850dceda8397a54a5ed082d70677005/patches/BLOCKS.pdf"
+    id: "https://github.com/Javilop/erdos-332-syndetic-completeness/blob/499e7e1dfabf0ca7e0362479c22f5edb7d02594f/patches/BLOCKS.pdf"
     location: "Theorems 1 and 3, with the density discussion after Theorem 1"
     note: >-
       The proof includes a strict comparison with positive upper Banach
@@ -35,31 +44,73 @@ sources:
     location: "Page 50"
 
 related_formalizations:
-  - id: "https://github.com/Javilop/erdos-332-syndetic-completeness/tree/70ea42ced850dceda8397a54a5ed082d70677005"
+  - id: "https://github.com/Javilop/erdos-332-syndetic-completeness/tree/499e7e1dfabf0ca7e0362479c22f5edb7d02594f"
     relationship: "adapts"
     note: >-
-      Reuses our Criterion, Results, Pairs, Sparse and Patch lemmas.
+      Reuses our Criterion, Results, Pairs, Sparse, Patch and Probe lemmas.
       Adds a direct finite density estimate, the bridge to literal sums
       of distinct powers of three and the combined comparison targets.
   - id: "https://github.com/google-deepmind/formal-conjectures/blob/dcfa7ca3db5d975578c930a07ceb4fe03eaa857f/FormalConjectures/ErdosProblems/332.lean"
     relationship: "adapts"
     note: >-
       The two catalogue definitions and main theorem signature are verbatim.
-      We supply a concrete answer predicate and prove three further results.
+      We supply a concrete answer predicate and prove ten further results.
   - id: "https://github.com/Javilop/erdos-332-four-bit-windows/tree/b663e737b0a943bc45b75295255a36c733765cea"
     relationship: "adapts"
     note: "Build and audit infrastructure only. No four-bit result is compared here."
 
 status:
   scope: >-
-    Four comparison targets use finite sums and interval counts. The
+    Eleven comparison targets use finite sums and interval counts. The
     isolated statement placeholders in Challenge are excluded from the
     solution and audit dependencies.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
   main_results:
+    - declaration: "Erdos332.erdos_332_exact"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
     - declaration: "Erdos332.erdos_332"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "Erdos332.erdos_332_common"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "Erdos332.erdos_332_cost"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "Erdos332.erdos_332_coverage"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "Erdos332.erdos_332_unbounded"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "Erdos332.erdos_332_catalogue"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "Erdos332.erdos_332_uniform"
       file: "Solution.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -98,15 +149,15 @@ review:
   status: "agent-reviewed"
   reviewers: ["OpenAI Codex (Astra)"]
   notes: >-
-    Eighteen axiom reports and fourteen rejected comparison mutations.
+    Thirty-five axiom reports and twenty-six rejected comparison mutations.
     Local comparison used own exports and the default Lean kernel
     on macOS with the comparator sandbox disabled.
 
 fidelity:
   divergences: >-
     The upstream answer is deliberately unspecified. This comparison fixes
-    an explicit sufficient condition. Judging its scope is a human decision.
-    The equivalence concerns universal sufficiency of test families. Repeated
+    an explicit condition that is also necessary. Judging its scope is a human decision.
+    The earlier unfiltered condition stays separate. Repeated
     shapes use a fixed span and arbitrarily large starting points, equivalent
     by finite pigeonhole. Upper Banach density zero uses a uniform interval
     count with all positive integer multipliers.
@@ -114,19 +165,47 @@ fidelity:
 alignment:
   namespace: "Erdos332"
   statements:
-    - source: "Two-hit criterion for one set, Theorem 1"
+    - source: "Exact entry criterion for one set, new Theorem 1"
+      lean: "Erdos332.erdos_332_exact"
+      module: "Solution"
+      status: "proved"
+    - source: "Sufficient direction in the original problem signature"
       lean: "Erdos332.erdos_332"
       module: "Solution"
       status: "proved"
-    - source: "Two-hit criterion for finite lists, Theorem 1"
+    - source: "Common pair for arbitrary collections, new Theorem 3"
+      lean: "Erdos332.erdos_332_common"
+      module: "Solution"
+      status: "proved"
+    - source: "Sharp sample cost against countably many rules, new Theorem 4"
+      lean: "Erdos332.erdos_332_cost"
+      module: "Solution"
+      status: "proved"
+    - source: "Uniform coverage at a supplied bound M, new Theorem 1"
+      lean: "Erdos332.erdos_332_coverage"
+      module: "Solution"
+      status: "proved"
+    - source: "No estimate of the true gap bound from M = 2, new Section 4"
+      lean: "Erdos332.erdos_332_unbounded"
+      module: "Solution"
+      status: "proved"
+    - source: "Sparsity and absence of nonconstant three-term progressions, new Section 2"
+      lean: "Erdos332.erdos_332_catalogue"
+      module: "Solution"
+      status: "proved"
+    - source: "Unfiltered condition, earlier Theorem 1"
+      lean: "Erdos332.erdos_332_uniform"
+      module: "Solution"
+      status: "proved"
+    - source: "Unfiltered condition for finite lists, earlier Theorem 1"
       lean: "Erdos332.erdos_332_simultaneous"
       module: "Solution"
       status: "proved"
-    - source: "Strict weakening of positive upper Banach density, after Theorem 1"
+    - source: "Strict weakening of positive upper Banach density, after earlier Theorem 1"
       lean: "Erdos332.erdos_332_strict"
       module: "Solution"
       status: "proved"
-    - source: "Classification and sparse counterexamples, Theorem 3"
+    - source: "Classification and sparse counterexamples, earlier Theorem 3"
       lean: "Erdos332.erdos_332_all_samples"
       module: "Solution"
       status: "proved"

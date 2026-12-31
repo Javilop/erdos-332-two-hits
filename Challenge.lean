@@ -13,13 +13,13 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
-# Two hits on a translate of every finite ternary sample
+# An exact two-hit test for recurring differences
 
-A sufficient condition for Erdős problem 332. It follows from positive
-upper Banach density and also holds on a progression-free example of
-zero upper Banach density. There is a simultaneous version. The last
-target classifies arbitrary systems of two-hit demands and gives sparse
-counterexamples whenever the sufficiency test fails.
+One existential parameter followed by finite samples in the ternary
+integers with digits zero or one. The test characterizes all inputs.
+The sample size is optimal against countable lists of sound two-hit
+rules. We also include the earlier sufficient condition on unfiltered
+samples under its own name, uniformCondition.
 -/
 
 @[expose] public section
@@ -35,25 +35,91 @@ noncomputable def D_A (A : Set ℕ) : Set ℤ :=
 def HasBoundedGaps (S : Set ℤ) : Prop :=
   ∃ M : ℕ, M > 0 ∧ ∀ z : ℤ, ∃ s ∈ S, z ≤ s ∧ s < z + (M : ℤ)
 
+/-- Exactly one natural parameter is chosen before the samples.
+The displayed condition contains only arithmetic and positive tests on entries of A. -/
+def erdos_332.answer (A : Set ℕ) : Prop :=
+  ∃ M : ℕ, 0 < M ∧ ∀ F : Set ℕ, F.Finite → F.ncard ≤ 2*M →
+    (∀ x ∈ F, ∃ E : Finset ℕ, x = ∑ i ∈ E, (3:ℕ)^i) →
+    (∃ d : ℕ, 0 < d ∧ ∀ i < M, ∃ x ∈ F, x+(d+i) ∈ F) →
+    ∃ t : ℕ, ∃ x ∈ F, ∃ y ∈ F, x < y ∧ t+x ∈ A ∧ t+y ∈ A
+
 /-- A single size H, with a possibly different shift for every sample.
 The test uses only memberships, never the set of recurring differences. -/
-def erdos_332.answer (A : Set ℕ) : Prop :=
+def uniformCondition (A : Set ℕ) : Prop :=
   ∃ H ≥ 2, ∀ F : Set ℕ, F.Finite → F.ncard = H →
     (∀ x ∈ F, ∃ E : Finset ℕ, x = ∑ i ∈ E, (3:ℕ)^i) →
     ∃ t : ℕ, ∃ x ∈ F, ∃ y ∈ F, x < y ∧ t+x ∈ A ∧ t+y ∈ A
 
+def BanachZero (A : Set ℕ) : Prop :=
+  ∀ K : ℕ, ∃ L : ℕ, ∀ N ≥ L, ∀ z : ℕ, K * (A ∩ Ico z (z + N)).ncard ≤ N
+
+namespace Probe
+
+def C : Set ℕ := {x | ∃ E : Finset ℕ, x = ∑ i ∈ E, (3:ℕ)^i}
+
+def eligible (M : ℕ) (F : Set ℕ) :=
+  F.Finite ∧ F ⊆ C ∧ F.ncard ≤ 2*M ∧ ∃ d : ℕ, 0 < d ∧
+    ∀ i < M, ∃ x ∈ F, x+(d+i) ∈ F
+
+end Probe
+open Probe
+
+theorem erdos_332_exact (A : Set ℕ) : erdos_332.answer A ↔ HasBoundedGaps (D_A A) := by
+  sorry
+
 theorem erdos_332 (A : Set ℕ) : erdos_332.answer A → HasBoundedGaps (D_A A) := by
   sorry
 
+theorem erdos_332_common {ι : Type} (A : ι → Set ℕ) :
+    HasBoundedGaps {z | ∀ i, z ∈ D_A (A i)} ↔
+    ∃ M : ℕ, 0 < M ∧ ∀ F : Set ℕ, eligible M F →
+      ∃ x ∈ F, ∃ y ∈ F, x < y ∧ ∀ i, ∃ t : ℕ, t+x ∈ A i ∧ t+y ∈ A i := by
+  sorry
+
+theorem erdos_332_cost (M K : ℕ) (hm : 0 < M) :
+    let passes := fun (A : Set ℕ) (P : Set (Set ℕ)) =>
+      ∀ F ∈ P, ∃ t : ℕ, ∃ x ∈ F, ∃ y ∈ F, x < y ∧ t+x ∈ A ∧ t+y ∈ A
+    let gap := fun (m : ℕ) (A : Set ℕ) =>
+      ∀ z : ℤ, ∃ d ∈ D_A A, z ≤ d ∧ d < z+(m:ℤ)
+    (∃ P : ℕ → Set (Set ℕ),
+      (∀ i, ∀ F ∈ P i, F.Finite ∧ 2 ≤ F.ncard ∧ F.ncard ≤ K) ∧
+      (∀ i, ∀ A, passes A (P i) → HasBoundedGaps (D_A A)) ∧
+      ∀ A, (∀ l : ℕ, ∃ n : ℕ, ∀ N ≥ n, ∀ z : ℕ, l * (A ∩ Ico z (z+N)).ncard ≤ N) →
+        gap M A → (∀ k < M, ¬gap k A) → ∃ i, passes A (P i)) ↔ 2*M ≤ K := by
+  sorry
+
+theorem erdos_332_coverage (M : ℕ) (hm : 0 < M) :
+    (∀ A : Set ℕ, (∀ z : ℤ, ∃ s ∈ D_A A, z ≤ s ∧ s < z+(M:ℤ)) →
+      ∀ F : Set ℕ, eligible M F →
+        ∃ t : ℕ, ∃ x ∈ F, ∃ y ∈ F, x < y ∧ t+x ∈ A ∧ t+y ∈ A) ∧
+    (∀ A : Set ℕ, (∀ F : Set ℕ, eligible M F →
+        ∃ t : ℕ, ∃ x ∈ F, ∃ y ∈ F, x < y ∧ t+x ∈ A ∧ t+y ∈ A) →
+      HasBoundedGaps (D_A A)) := by
+  sorry
+
+theorem erdos_332_unbounded (K : ℕ) :
+    ∃ A : Set ℕ, BanachZero A ∧
+      (∀ F : Set ℕ, eligible 2 F →
+        ∃ t : ℕ, ∃ x ∈ F, ∃ y ∈ F, x < y ∧ t+x ∈ A ∧ t+y ∈ A) ∧
+      ¬∀ z : ℤ, ∃ d ∈ D_A A, z ≤ d ∧ d < z+(K:ℤ) := by
+  sorry
+
+theorem erdos_332_catalogue : BanachZero C ∧
+    ∀ x ∈ C, ∀ y ∈ C, ∀ z ∈ C, x+z=2*y → x=y := by
+  sorry
+
+theorem erdos_332_uniform (A : Set ℕ) : uniformCondition A → HasBoundedGaps (D_A A) := by
+  sorry
+
 theorem erdos_332_simultaneous {ι : Type} [Finite ι] (A : ι → Set ℕ)
-    (h : ∀ i, erdos_332.answer (A i)) :
+    (h : ∀ i, uniformCondition (A i)) :
     HasBoundedGaps {z | ∀ i, z ∈ D_A (A i)} := by
   sorry
 
 theorem erdos_332_strict :
     ((∀ A : Set ℕ, (¬∀ K : ℕ, ∃ L : ℕ, ∀ N ≥ L, ∀ z : ℕ,
-       K * (A ∩ Ico z (z+N)).ncard ≤ N) → erdos_332.answer A)) ∧
-    (∃ A : Set ℕ, erdos_332.answer A ∧
+       K * (A ∩ Ico z (z+N)).ncard ≤ N) → uniformCondition A)) ∧
+    (∃ A : Set ℕ, uniformCondition A ∧
       (∀ K : ℕ, ∃ L : ℕ, ∀ N ≥ L, ∀ z : ℕ, K * (A ∩ Ico z (z+N)).ncard ≤ N) ∧
       ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A, x+z=2*y → x=y) := by
   sorry

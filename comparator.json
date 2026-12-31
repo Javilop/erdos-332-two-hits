@@ -2,7 +2,14 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
+    "Erdos332.erdos_332_exact",
     "Erdos332.erdos_332",
+    "Erdos332.erdos_332_common",
+    "Erdos332.erdos_332_cost",
+    "Erdos332.erdos_332_coverage",
+    "Erdos332.erdos_332_unbounded",
+    "Erdos332.erdos_332_catalogue",
+    "Erdos332.erdos_332_uniform",
     "Erdos332.erdos_332_simultaneous",
     "Erdos332.erdos_332_strict",
     "Erdos332.erdos_332_all_samples"

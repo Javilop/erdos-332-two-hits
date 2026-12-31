@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 allowed = {"Classical.choice", "propext", "Quot.sound"}
-targets = ['Erdos332.erdos_332', 'Erdos332.erdos_332_simultaneous', 'Erdos332.erdos_332_strict', 'Erdos332.erdos_332_all_samples']
+targets = ['Erdos332.erdos_332_exact', 'Erdos332.erdos_332', 'Erdos332.erdos_332_common', 'Erdos332.erdos_332_cost', 'Erdos332.erdos_332_coverage', 'Erdos332.erdos_332_unbounded', 'Erdos332.erdos_332_catalogue', 'Erdos332.erdos_332_uniform', 'Erdos332.erdos_332_simultaneous', 'Erdos332.erdos_332_strict', 'Erdos332.erdos_332_all_samples']
 
 
 def require(ok, reason):
@@ -34,8 +34,8 @@ def check_sources():
     solution = src["Solution.lean"]
     require(len(challenge.splitlines()) <= 300 and len(challenge.encode()) <= 32768,
             "Challenge size")
-    require(challenge.count("sorry") == 4 and challenge.endswith("  sorry\n\nend\nend Erdos332\n"),
-            "Exactly four isolated Challenge statements may have placeholders")
+    require(challenge.count("sorry") == 11 and challenge.endswith("  sorry\n\nend\nend Erdos332\n"),
+            "Exactly eleven isolated Challenge statements may have placeholders")
     for target in targets:
         beginning = "theorem " + target.split(".")[-1] + " "
         def heading(body):
@@ -43,7 +43,7 @@ def check_sources():
         require(heading(challenge) == heading(solution), "Target mismatch in " + target)
     def shared(text):
         start = text.index("@[expose] public section")
-        end = text.index("t+x ∈ A ∧ t+y ∈ A",start) + len("t+x ∈ A ∧ t+y ∈ A")
+        end = text.index("end Probe\nopen Probe",start) + len("end Probe\nopen Probe")
         return text[start:end]
     require(shared(challenge) == shared(solution), "Shared definitions differ")
     fc = Path("reference/332.lean.txt").read_text()
@@ -88,7 +88,7 @@ def check_sources():
 
 def check_reports():
     passed = []
-    for module, count in (("Audit332", 18),):
+    for module, count in (("Audit332", 35),):
         cmd = ["lean", "-j1", "-s65520", "-DwarningAsError=true", "-E", "hasSorry",
                module + ".lean"]
         result = subprocess.run(cmd, check=True, text=True, stdout=subprocess.PIPE)
@@ -99,8 +99,8 @@ def check_reports():
             match = re.fullmatch(r"'([^']+)' depends on axioms: \[([^\]]*)\]", row)
             require(match and set(match.group(2).split(", ")) <= allowed, row)
             passed.append(match.group(1))
-    require(len(set(passed)) == 18 and set(targets) <= set(passed), "Missing axiom report")
-    print("PASS 18 reports using only propext, Classical.choice and Quot.sound")
+    require(len(set(passed)) == 35 and set(targets) <= set(passed), "Missing axiom report")
+    print("PASS 35 reports using only propext, Classical.choice and Quot.sound")
 
 
 if __name__ == "__main__":

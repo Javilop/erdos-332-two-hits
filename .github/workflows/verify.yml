@@ -46,7 +46,7 @@ jobs:
           git diff --exit-code -- lake-manifest.json
       - name: Build the statement, proof and additional audits
         run: lake build Challenge Solution Audit332
-      - name: Check the proof sources and all 18 axiom reports
+      - name: Check the proof sources and all 35 axiom reports
         run: lake env python3 -B verify.py
       - name: Replay the proof and additional results in a fresh kernel
         run: lake env leanchecker --fresh -v Audit332

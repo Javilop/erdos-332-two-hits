@@ -1,4 +1,4 @@
-Two hits suffice for recurring differences
+An exact two-hit test for recurring differences
 Copyright 2026 Javi Lopez. Research and Lean proofs developed with OpenAI Codex (Astra).
 
 D_A, HasBoundedGaps and the main theorem statement are from
@@ -7,8 +7,8 @@ under the Apache License, Version 2.0. See LICENSE.
 https://github.com/google-deepmind/formal-conjectures/blob/dcfa7ca3db5d975578c930a07ceb4fe03eaa857f/FormalConjectures/ErdosProblems/332.lean
 The original file is preserved in reference/332.lean.txt.
 
-The proof adapts our Criterion, Results, Pairs, Sparse and Patch* lemmas in
-https://github.com/Javilop/erdos-332-syndetic-completeness/tree/70ea42ced850dceda8397a54a5ed082d70677005
+The proof adapts our Criterion, Results, Pairs, Sparse, Patch* and Probe* lemmas in
+https://github.com/Javilop/erdos-332-syndetic-completeness/tree/499e7e1dfabf0ca7e0362479c22f5edb7d02594f
 and adds a density bound, a finite-sums bridge and direct comparison targets.
 Build and audit files adapted from our earlier project
 https://github.com/Javilop/erdos-332-four-bit-windows/tree/b663e737b0a943bc45b75295255a36c733765cea
